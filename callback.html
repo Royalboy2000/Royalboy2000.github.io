@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OAuth Callback — Nova Resilience Studio</title>
+<style>
+  :root { --bg: #090b10; --card: #121622; --border: #232b40; --text: #eef1f7; --muted: #98a2b8; --accent: #ff3b30; --green: #30d158; --amber: #ffd60a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    line-height: 1.6; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    max-width: 680px; width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 30px;
+  }
+  h1 { font-size: 22px; margin-bottom: 8px; }
+  p { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .box {
+    background: #0b0e16; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; color: var(--amber); word-break: break-all; margin-bottom: 12px;
+  }
+  .ok { color: var(--green); font-weight: 700; }
+  .err { color: var(--accent); font-weight: 700; }
+  button {
+    background: var(--accent); color: #fff; border: none; border-radius: 9px;
+    padding: 9px 15px; font-size: 13px; font-weight: 700; cursor: pointer; margin-right: 8px;
+  }
+  button.sec { background: #1e2639; border: 1px solid var(--border); }
+  .note { margin-top: 16px; font-size: 12.5px; color: var(--muted); }
+  a { color: var(--amber); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Nova Resilience Studio &mdash; OAuth Redirect Helper</h1>
+    <p id="status">Reading authorization response locally in your browser (nothing is sent over the network)...</p>
+    <div id="code-area" style="display:none;">
+      <div class="box" id="code-val"></div>
+      <button onclick="copyText('code-val', this)">Copy Code</button>
+      <p style="margin-top:16px;">Run this command in your terminal to save your 365-day refresh token into <code>.env</code>:</p>
+      <div class="box" id="cmd-val"></div>
+      <button class="sec" onclick="copyText('cmd-val', this)">Copy Command</button>
+    </div>
+    <p class="note">
+      This static page runs 100% client-side in your browser. It does not transmit or store your
+      authorization code anywhere. &middot; <a href="index.html">Back to Home</a>
+    </p>
+  </div>
+
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+  const err = params.get("error");
+  const errDesc = params.get("error_description");
+  const st = document.getElementById("status");
+
+  if (err) {
+    st.innerHTML = '<span class="err">Authorization failed:</span> ' +
+      String(err).replace(/[<>&]/g, "") +
+      (errDesc ? " — " + String(errDesc).replace(/[<>&]/g, "") : "");
+    return;
+  }
+  if (!code) {
+    st.textContent = "No ?code= parameter found yet. Complete the TikTok OAuth login screen to be redirected back here.";
+    return;
+  }
+  const cleanRedirect = window.location.origin + window.location.pathname;
+  st.innerHTML = '<span class="ok">Authorization code received locally!</span> Copy it below and exchange it in your terminal.';
+  document.getElementById("code-val").textContent = code;
+  document.getElementById("cmd-val").textContent =
+    '"/home/samir/social media agents/.venv/bin/python" -m publisher.tiktok_setup --code "' +
+    code + '" --redirect-uri "' + cleanRedirect + '"';
+  document.getElementById("code-area").style.display = "block";
+})();
+
+function copyText(id, btn) {
+  const txt = document.getElementById(id).textContent || "";
+  navigator.clipboard?.writeText(txt).then(() => {
+    const old = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => { btn.textContent = old; }, 1400);
+  });
+}
+</script>
+</body>
+</html>
